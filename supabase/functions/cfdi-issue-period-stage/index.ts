@@ -30,6 +30,7 @@ Deno.serve(async(req:Request)=>{
     if(action==="health")return json({ok:true,service:"cfdi-issue-period-stage",version:1,realStampVia:"cfdi-api",autoDeliveryAfterUuid:true,emailFailureNeverInvalidatesCfdi:true,idempotentEmailGuard:true});
     const c=await ctx(req);if(!c)return json({error:"Sesión inválida o vencida"},401);
     if(action!=="timber")return json({error:"Acción desconocida"},400);
+    return json({error:"Beta de pruebas: emisión fiscal deshabilitada.",code:"STAGE_STAMP_DISABLED"},403);
     const draftId=clean(body?.draftId??body?.draft_id,80);if(!draftId)return json({error:"Falta draftId"},400);
 
     const stamp=await call(CFDI,req,{action:"timber",draftId,globalPeriod:body.globalPeriod,issueDate:body.issueDate,fecha:body.fecha});
