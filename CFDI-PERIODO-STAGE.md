@@ -1,0 +1,3 @@
+# Beta: periodo global y fecha de emisión
+
+No desplegar en producción. Los endpoints de stage conservan la arquitectura actual y no deben usarse para timbrar pruebas reales. La fecha del XML nuevo es la real del servidor; las operaciones globales pueden identificar su periodo. Los XML pendientes conservan su fecha, periodo y huella originales. Validación de periodo: 10 casos ejecutados en JavaScript, 10 correctos. Pendientes: compilación Deno, verificar forma del borrador devuelto, integración con entorno aislado y Finkok DEMO, concurrencia y zona horaria por código postal. El límite de 72 horas no autoriza falsear fechas de generación.
