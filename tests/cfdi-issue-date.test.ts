@@ -1,0 +1,3 @@
+import {validateIssueDate} from "../supabase/functions/cfdi-date-candidate/issue-date.ts";
+const now="2026-12-03T16:19:00";const cases=[[null,"63000","2026-12-03T16:19:00"],["2026-11-30T16:20:00","63000","2026-11-30T16:20:00"],["2026-11-30T16:19:00","63000","error"],["2026-11-30T16:18:59","63000","error"],["2026-12-03T16:19:01","63000","error"],["2026-11-31T17:00:00","63000","error"],["2026-12-03T16:00:00","63732","error"],["2026-12-03T16:00","63000","error"],["2026-12-03T15:00:00","63100","2026-12-03T15:00:00"]] as const;
+for(const [input,postal,expected] of cases)Deno.test(JSON.stringify([input,postal]),()=>{let got;try{got=validateIssueDate(input,now,postal)}catch{got="error"}if(got!==expected)throw Error("Resultado inesperado: "+got)});
