@@ -1,0 +1,58 @@
+name: SOLRAK - Activar actualizacion v0.2.7
+on:
+  workflow_run:
+    workflows: ["SOLRAK - Fecha de emision v0.2.7"]
+    types: [completed]
+    branches: [feature/cfdi-periodo-emision-seguro]
+  push:
+    branches: [main]
+    paths: ['.github/workflows/promote-v027-updater.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: solrak-promote-v027
+  cancel-in-progress: false
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      BUILD_ID: '47245333780'
+      BUILD_SHA: b09bfaf4fa65bc39d3e38e523a0b4da6de4a6620
+    steps:
+      - name: Verificar compilacion y publicar actualizacion firmada
+        shell: bash
+        run: |
+          set -euo pipefail
+          run=$(gh api "repos/$GH_REPO/actions/runs/$BUILD_ID")
+          jq -e --arg sha "$BUILD_SHA" '.head_sha==$sha and .head_branch=="feature/cfdi-periodo-emision-seguro" and .name=="SOLRAK - Fecha de emision v0.2.7"' <<< "$run" >/dev/null
+          if [[ $(jq -r .status <<< "$run") != completed ]]; then
+            echo 'Compilacion pendiente; la ejecucion workflow_run se encargara al terminar.'
+            exit 0
+          fi
+          jq -e '.conclusion=="success"' <<< "$run" >/dev/null
+          jobs=$(gh api "repos/$GH_REPO/actions/runs/$BUILD_ID/jobs?per_page=100")
+          jq -e '[.jobs[].steps[] | select(.name=="Probar apertura del EXE" and .conclusion=="success")]|length==1' <<< "$jobs" >/dev/null
+          jq -e '[.jobs[].steps[] | select(.name=="Compilar y firmar EXE real" and .conclusion=="success")]|length==1' <<< "$jobs" >/dev/null
+          latest=$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)
+          if [[ "$latest" == v0.2.7 ]]; then exit 0; fi
+          [[ "$latest" == v0.2.6 ]]
+          ref=$(gh api "repos/$GH_REPO/git/ref/tags/v0.2.7")
+          jq -e --arg sha "$BUILD_SHA" '.object.type=="commit" and .object.sha==$sha' <<< "$ref" >/dev/null
+          rel=$(gh api "repos/$GH_REPO/releases/tags/v0.2.7")
+          jq -e '.draft==false and .prerelease==true and ([.assets[]|select(.state=="uploaded" and .size>0)|.name]|sort)==(["SOLRAK_0.2.7_x64-setup.exe","SOLRAK_0.2.7_x64-setup.exe.sig","latest.json"]|sort)' <<< "$rel" >/dev/null
+          mkdir -p verified
+          gh release download v0.2.7 --dir verified --pattern 'latest.json' --pattern '*.sig'
+          sig=$(tr -d '\r\n' < verified/SOLRAK_0.2.7_x64-setup.exe.sig)
+          [[ -n "$sig" ]]
+          jq -e --arg sig "$sig" --arg url "https://github.com/$GH_REPO/releases/download/v0.2.7/SOLRAK_0.2.7_x64-setup.exe" '.version=="0.2.7" and .platforms["windows-x86_64"].signature==$sig and .platforms["windows-x86_64"].url==$url' verified/latest.json >/dev/null
+          jq '.notes="SOLRAK v0.2.7: fecha y hora de emision editables; validacion de 72 horas y confirmacion fiscal."' verified/latest.json > verified/latest-updated.json
+          mv verified/latest-updated.json verified/latest.json
+          gh release upload v0.2.7 verified/latest.json --clobber
+          gh release edit v0.2.7 --prerelease=false --latest --notes 'Actualizacion desde SOLRAK: calendario y hora de emision, fecha actual por defecto y validacion de 72 horas. Instalador firmado y prueba de apertura aprobada.'
+          [[ $(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name) == v0.2.7 ]]
+          echo 'ACTUALIZACION_V027_PUBLICADA'
