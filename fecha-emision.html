@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Factura Rápida | Fecha de emisión</title><style>body{margin:0;background:#f5f6f8;color:#171b21;font:16px system-ui,sans-serif;display:grid;min-height:100vh;place-items:center}main{max-width:390px;margin:20px;padding:24px;background:#fff;border-radius:16px;border:1px solid #ddd}button{font:inherit;padding:10px 16px;border:0;border-radius:8px;color:white;background:#b8520d}</style></head>
+<body><main><h1>Factura Rápida</h1><p id="status" role="status">Cargando versión independiente con fecha de emisión…</p><button id="retry" hidden>Reintentar</button></main>
+<script>
+(async function(){
+ const source='https://jojzhohqrshsjmlirkqz.supabase.co/functions/v1/factura-desktop-date-candidate';
+ try{
+  const response=await fetch(source,{cache:'no-store',credentials:'omit',redirect:'error'});
+  if(!response.ok)throw new Error('Servidor no disponible ('+response.status+')');
+  const html=await response.text();
+  if(!/^\s*<!doctype html>/i.test(html)||!html.includes('data-fr-facturar-real="8"')||!html.includes('/functions/v1/cfdi-issue-date-candidate')||!html.includes('confirmIssueDate')||!html.includes('id="authLayer"'))throw new Error('No se recibió la versión esperada.');
+  // The upstream application is owned by the same business; render its verified entrypoint
+  // on the business's own HTTPS GitHub Pages origin, not on the API's shared hostname.
+  document.open();document.write(html);document.close();
+ }catch(error){
+  document.getElementById('status').textContent='No se pudo cargar la versión nueva. '+error.message;
+  const retry=document.getElementById('retry');retry.hidden=false;retry.onclick=()=>location.reload();
+ }
+})();
+</script></body></html>
